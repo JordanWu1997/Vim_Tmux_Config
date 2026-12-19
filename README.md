@@ -602,23 +602,23 @@ nvim --startuptime /tmp/startup.log FILE_TO_TEST +q && nvim /tmp/startup.log
 
 - Toggle group (`[LK]`+`[Shift]`+`[t]`): every toggle echoes its new state; the older keys above still work
 
-| VIM-Mode |          Key Mapping           |           Function            |                                          Note                                           |
-| :------: | :----------------------------: | :---------------------------: | :-------------------------------------------------------------------------------------: |
-|    N     |  `[LK]`+`[Shift]`+`[t]`+`[w]`  |           Line wrap           |                               Same as `[LK]`+`[w]`+`[p]`                                |
-|    N     |  `[LK]`+`[Shift]`+`[t]`+`[s]`  |          Spell check          |                               Same as `[LK]`+`[s]`+`[l]`                                |
-|    N     |  `[LK]`+`[Shift]`+`[t]`+`[l]`  |    List (show tabs/spaces)    |                               Same as `[LK]`+`[c]`+`[l]`                                |
-|    N     | `[LK]`+`[Shift]`+`[t]`+`[c/v]` |  Cursor line / cursor column  |                              Same as `[LK]`+`[c]`+`[h/v]`                               |
-|    N     |  `[LK]`+`[Shift]`+`[t]`+`[e]`  |           expandtab           |                               Same as `[LK]`+`[e]`+`[t]`                                |
-|    N     |  `[LK]`+`[Shift]`+`[t]`+`[p]`  |             paste             |                          Same as `[LK]`+`[y]`+`[Shift]`+`[p]`                           |
-|    N     | `[LK]`+`[Shift]`+`[t]`+`[n/r]` | Line number / relative number |                                 Same as (`[LK]`)+`[F5]`                                 |
-|    N     |  `[LK]`+`[Shift]`+`[t]`+`[a]`  |           autochdir           |                               Same as `[LK]`+`[a]`+`[c]`                                |
-|    N     |  `[LK]`+`[Shift]`+`[t]`+`[f]`  | Format on save (this buffer)  | Default: `format_on_save` switch; python, sh, bash, lua, json, yaml, toml (by filetype) |
-|    N     |  `[LK]`+`[Shift]`+`[t]`+`[k]`  |       Completion pop-up       |        autocomplpop, or the LSP pop-up in LSP buffers; same as `[LK]`+`` [`] ``         |
-|    N     |  `[LK]`+`[Shift]`+`[t]`+`[b]`  |      Rainbow parentheses      |                               Same as `[LK]`+`[r]`+`[b]`                                |
-|    N     |  `[LK]`+`[Shift]`+`[t]`+`[g]`  |       Goyo (focus mode)       |                               Same as `[LK]`+`[g]`+`[y]`                                |
-|    N     |  `[LK]`+`[Shift]`+`[t]`+`[t]`  |            Tagbar             |                                     Same as `[F4]`                                      |
-|    N     |  `[LK]`+`[Shift]`+`[t]`+`[d]`  |           ALE lint            |            Only when LSP is off (`lsp` switch 0); same as `[LK]`+`[e]`+`[e]`            |
-|    N     |        (`[LK]`)+`[F12]`        |  (Exit)/Enter terminal mode   |                                Exit/Enter terminal mode                                 |
+| VIM-Mode |          Key Mapping           |           Function            |                                                   Note                                                   |
+| :------: | :----------------------------: | :---------------------------: | :------------------------------------------------------------------------------------------------------: |
+|    N     |  `[LK]`+`[Shift]`+`[t]`+`[w]`  |           Line wrap           |                                        Same as `[LK]`+`[w]`+`[p]`                                        |
+|    N     |  `[LK]`+`[Shift]`+`[t]`+`[s]`  |          Spell check          |                                        Same as `[LK]`+`[s]`+`[l]`                                        |
+|    N     |  `[LK]`+`[Shift]`+`[t]`+`[l]`  |    List (show tabs/spaces)    |                                        Same as `[LK]`+`[c]`+`[l]`                                        |
+|    N     | `[LK]`+`[Shift]`+`[t]`+`[c/v]` |  Cursor line / cursor column  |                                       Same as `[LK]`+`[c]`+`[h/v]`                                       |
+|    N     |  `[LK]`+`[Shift]`+`[t]`+`[e]`  |           expandtab           |                                        Same as `[LK]`+`[e]`+`[t]`                                        |
+|    N     |  `[LK]`+`[Shift]`+`[t]`+`[p]`  |             paste             |                                   Same as `[LK]`+`[y]`+`[Shift]`+`[p]`                                   |
+|    N     | `[LK]`+`[Shift]`+`[t]`+`[n/r]` | Line number / relative number |                                         Same as (`[LK]`)+`[F5]`                                          |
+|    N     |  `[LK]`+`[Shift]`+`[t]`+`[a]`  |           autochdir           | Follows the focused buffer's directory and displays the working directory when switching buffers/windows |
+|    N     |  `[LK]`+`[Shift]`+`[t]`+`[f]`  | Format on save (this buffer)  |         Default: `format_on_save` switch; python, sh, bash, lua, json, yaml, toml (by filetype)          |
+|    N     |  `[LK]`+`[Shift]`+`[t]`+`[k]`  |       Completion pop-up       |                 autocomplpop, or the LSP pop-up in LSP buffers; same as `[LK]`+`` [`] ``                 |
+|    N     |  `[LK]`+`[Shift]`+`[t]`+`[b]`  |      Rainbow parentheses      |                                        Same as `[LK]`+`[r]`+`[b]`                                        |
+|    N     |  `[LK]`+`[Shift]`+`[t]`+`[g]`  |       Goyo (focus mode)       |                                        Same as `[LK]`+`[g]`+`[y]`                                        |
+|    N     |  `[LK]`+`[Shift]`+`[t]`+`[t]`  |            Tagbar             |                                              Same as `[F4]`                                              |
+|    N     |  `[LK]`+`[Shift]`+`[t]`+`[d]`  |           ALE lint            |                    Only when LSP is off (`lsp` switch 0); same as `[LK]`+`[e]`+`[e]`                     |
+|    N     |        (`[LK]`)+`[F12]`        |  (Exit)/Enter terminal mode   |                                         Exit/Enter terminal mode                                         |
 
 </details>
 

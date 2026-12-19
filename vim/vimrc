@@ -575,13 +575,18 @@
 
 " Working directory ----------------------------------------------------------
     " NOTE:
-    " -- Default off: keep the working directory where vim was launched
+    " -- Follow the focused file's directory; announce the directory after
+    "    every buffer/window switch so the change is visible.
     "    (usually the project/repo root), so :FZFFiles, :FZFRg, :terminal,
     "    and gf on repo-relative paths (e.g. printed by an agent) all start
     "    from the root. Toggle with <leader>ac when per-file cwd is wanted.
     " -- <leader>cd: one-off :cd to the current buffer's directory (global,
     "    for all windows); go back with :cd - or :cd <path>
-    set noautochdir " Do not change working directory to buffer file directory
+    set autochdir
+    augroup AutochdirNotice
+        autocmd!
+        autocmd BufEnter,WinEnter * if &autochdir | echo 'Working directory: ' . getcwd() | endif
+    augroup END
     nnoremap <leader>ac :set autochdir!<CR>:echo 'autochdir=' . &autochdir<CR>
     nnoremap <leader>cd :if &buftype ==# '' && isdirectory(expand('%:p:h'))
                 \ \| cd %:p:h \| pwd \| else \| echo 'No file directory for this buffer' \| endif<CR>
