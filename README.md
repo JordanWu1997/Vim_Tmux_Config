@@ -280,7 +280,7 @@ The rest of this README is reference material: install details, feature switches
    - __xsel__ [clipboard sync with TMUX], __ctags__ [tagbar]
    - __nodejs__ and __yarn__ [markdown-preview.nvim], __go__ [vim-hexokinase]
    - __mdformat__, __isort__, __yapf__, __pyment__, __sqlparse__, __clang-format__ [neoformat formatters]
-   - __Ollama__ [vim-ai, endpoint and model in `g:vimrc_tools.ollama`]
+   - __Strata__, __llama.cpp__, or __Ollama__ [vim-ai, selected by `g:vimrc_tools.vim_ai_backend`]
    - __LanguageTool 5.9__ [vim-LanguageTool, jar path in `g:vimrc_tools.languagetool_jar`]
    - `bin/install.sh` installs the main dependencies on Fedora
 
@@ -501,7 +501,10 @@ nvim --startuptime /tmp/startup.log FILE_TO_TEST +q && nvim /tmp/startup.log
 | `g:vimrc_tools.python_lsp_servers`       | `['pylsp-all']`                                                                                                              | `g:lsp_settings_filetype_python`                                                                                                                                                                      |
 | `g:vimrc_tools.python_debugger`          | `ipdb` if installed, else `pdb`                                                                                              | `[LK]`+`[p]`+`[Shift]`+`[b]`                                                                                                                                                                          |
 | `g:vimrc_tools.languagetool_jar`         | `/opt/LanguageTool-5.9/languagetool-commandline.jar`                                                                         | vim-LanguageTool                                                                                                                                                                                      |
-| `g:vimrc_tools.ollama`                   | `url`, `model` (`gemma4:e2b`), `temperature`, `num_ctx`                                                                      | vim-ai                                                                                                                                                                                                |
+| `g:vimrc_tools.vim_ai_backend`           | `strata` | Selects the `strata`, `llamacpp`, or `ollama` template for `:AIChat`, `:AIEdit`, and `:AI` |
+| `g:vimrc_tools.strata`                   | `localhost:9080`, `qwen4-35b-a3b-ud-iq3_xxs` | Reads `API_KEY` from the template's `env_file` |
+| `g:vimrc_tools.llamacpp`                 | `localhost:8081`, `local-llamacpp` | llama.cpp template |
+| `g:vimrc_tools.ollama`                   | `localhost:11434`, `gemma4:e2b` | Ollama template |
 | `g:vimrc_tmux.target` / `.capture_lines` | `{last}` / `300`                                                                                                             | `[LK]`+`[x]`+`[*]` (send, `@` references, diagnostics), `[LK]`+`[q]`+`[t]`                                                                                                                            |
 | `g:vimrc_tmux.run_target`                | `''` (= `target`)                                                                                                            | vim-test, `[LK]`+`[p]`+`[x/l]`; sent only if the pane runs a shell. Empty and the target is not a shell (e.g. the agent): a shell pane in vim's window is used (or split after asking) and remembered |
 | `g:vimrc_lsp`                            | all `1`: `diagnostics`, `virtual_text`, `completion`, `signature`, `references`, `code_action`, `inlay_hints`, `doc_preview` | LSP features when LSP starts; `:LspFeature`, `[LK]`+`[Shift]`+`[l]`+`[t]`+`[*]`                                                                                                                       |
@@ -611,7 +614,7 @@ nvim --startuptime /tmp/startup.log FILE_TO_TEST +q && nvim /tmp/startup.log
 |    N     |  `[LK]`+`[Shift]`+`[t]`+`[e]`  |           expandtab           |                                        Same as `[LK]`+`[e]`+`[t]`                                        |
 |    N     |  `[LK]`+`[Shift]`+`[t]`+`[p]`  |             paste             |                                   Same as `[LK]`+`[y]`+`[Shift]`+`[p]`                                   |
 |    N     | `[LK]`+`[Shift]`+`[t]`+`[n/r]` | Line number / relative number |                                         Same as (`[LK]`)+`[F5]`                                          |
-|    N     |  `[LK]`+`[Shift]`+`[t]`+`[a]`  |           autochdir           | Follows the focused buffer's directory and displays the working directory when switching buffers/windows |
+|    N     |  `[LK]`+`[Shift]`+`[t]`+`[a]`  |           autochdir           | Follows the focused buffer's directory and shows a notice when the working directory changes |
 |    N     |  `[LK]`+`[Shift]`+`[t]`+`[f]`  | Format on save (this buffer)  |         Default: `format_on_save` switch; python, sh, bash, lua, json, yaml, toml (by filetype)          |
 |    N     |  `[LK]`+`[Shift]`+`[t]`+`[k]`  |       Completion pop-up       |                 autocomplpop, or the LSP pop-up in LSP buffers; same as `[LK]`+`` [`] ``                 |
 |    N     |  `[LK]`+`[Shift]`+`[t]`+`[b]`  |      Rainbow parentheses      |                                        Same as `[LK]`+`[r]`+`[b]`                                        |

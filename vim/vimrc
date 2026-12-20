@@ -252,7 +252,7 @@
     " -- python_lsp_servers : vim-lsp-settings servers (:LspInstallServer)
     " -- python_debugger    : <leader>pB (ipdb if installed, else pdb)
     " -- languagetool_jar   : LanguageTool command-line jar
-    " -- ollama             : vim-ai endpoint/model (local Ollama)
+    " -- vim_ai_backend     : select strata, llamacpp, or ollama for vim-ai
     " -- vimwiki_ctags, mdformat_patch, jrnl_collect : helper scripts in bin/
     let g:vimrc_tools = extend({
                 \ 'browser': $BROWSER,
@@ -262,6 +262,7 @@
                 \                    ? 'ipdb' : 'pdb',
                 \ 'languagetool_jar':
                 \     '/opt/LanguageTool-5.9/languagetool-commandline.jar',
+                \ 'vim_ai_backend': 'strata',
                 \ 'ollama': {
                 \     'url': 'http://localhost:11434/v1/chat/completions',
                 \     'model': 'gemma4:e2b', 'temperature': 0.3,
@@ -270,6 +271,10 @@
                 \     'url': 'http://localhost:8081/v1/chat/completions',
                 \     'model': 'local-llamacpp', 'temperature': 0.3,
                 \     'num_ctx': 131072 },
+                \ 'strata': {
+                \     'url': 'http://localhost:9080/v1/chat/completions',
+                \     'model': 'qwen4-35b-a3b-ud-iq3_xxs', 'temperature': 0.3,
+                \     'env_file': '~/Desktop/LLM_Application/strata/.env' },
                 \ 'vimwiki_ctags': g:vimrc_paths.bin . 'vwtags.py',
                 \ 'mdformat_patch': g:vimrc_paths.bin . 'mdformat_patch.py',
                 \ 'jrnl_collect': g:vimrc_paths.bin . 'collect_jrnl_journal.py',
@@ -574,18 +579,64 @@
     endif
 
 " Working directory ----------------------------------------------------------
-    " NOTE:
-    " -- Follow the focused file's directory; announce the directory after
-    "    every buffer/window switch so the change is visible.
-    "    (usually the project/repo root), so :FZFFiles, :FZFRg, :terminal,
-    "    and gf on repo-relative paths (e.g. printed by an agent) all start
-    "    from the root. Toggle with <leader>ac when per-file cwd is wanted.
+    " -- Follow the focused file's directory and show a notice when it changes.
+    "    Toggle with <leader>ac to keep the working directory fixed.
     " -- <leader>cd: one-off :cd to the current buffer's directory (global,
     "    for all windows); go back with :cd - or :cd <path>
     set autochdir
+    let s:autochdir_cwd = getcwd()
+
+    function! s:ShowAutochdirNotice(timer) abort
+        let s:autochdir_notice_timer = -1
+        let l:cwd = getcwd()
+        if l:cwd ==# s:autochdir_cwd
+            return
+        endif
+        let s:autochdir_cwd = l:cwd
+        if !&autochdir
+            return
+        endif
+
+        " Replace the previous notice without using the command-line pager.
+        let l:message = 'Working directory: ' . strtrans(l:cwd)
+        let l:width = min([&columns, strdisplaywidth(l:message)])
+        let l:previous = get(s:, 'autochdir_notice_win', 0)
+        if has('nvim')
+            if l:previous && nvim_win_is_valid(l:previous)
+                call nvim_win_close(l:previous, v:true)
+            endif
+            noautocmd let l:buf = nvim_create_buf(v:false, v:true)
+            call nvim_buf_set_option(l:buf, 'bufhidden', 'wipe')
+            call nvim_buf_set_lines(l:buf, 0, -1, v:true, [l:message])
+            let l:win = nvim_open_win(l:buf, v:false, {
+                        \ 'relative': 'editor', 'anchor': 'SW',
+                        \ 'row': &lines - &cmdheight, 'col': 0,
+                        \ 'width': l:width, 'height': 1, 'style': 'minimal',
+                        \ 'focusable': v:false, 'noautocmd': v:true,
+                        \ })
+            let s:autochdir_notice_win = l:win
+            call timer_start(1800, {-> nvim_win_is_valid(l:win) && nvim_win_close(l:win, v:true)})
+        else
+            if l:previous
+                call popup_close(l:previous)
+            endif
+            let s:autochdir_notice_win = popup_create(l:message, {
+                        \ 'line': &lines - max([1, &cmdheight]), 'col': 1,
+                        \ 'maxwidth': l:width, 'wrap': 0, 'time': 1800,
+                        \ })
+        endif
+    endfunction
+
+    function! s:QueueAutochdirNotice() abort
+        " Enter events can run together and before autochdir updates the cwd.
+        if get(s:, 'autochdir_notice_timer', -1) == -1
+            let s:autochdir_notice_timer = timer_start(0, function('s:ShowAutochdirNotice'))
+        endif
+    endfunction
+
     augroup AutochdirNotice
         autocmd!
-        autocmd BufEnter,WinEnter * if &autochdir | echo 'Working directory: ' . getcwd() | endif
+        autocmd BufEnter,WinEnter,DirChanged * call s:QueueAutochdirNotice()
     augroup END
     nnoremap <leader>ac :set autochdir!<CR>:echo 'autochdir=' . &autochdir<CR>
     nnoremap <leader>cd :if &buftype ==# '' && isdirectory(expand('%:p:h'))
@@ -3991,19 +4042,49 @@
     noremap <leader>Lc <Esc>:LanguageToolClear<CR>
 
 " Vim-AI ---------------------------------------------------------------------
-    " Chat and edit/complete share the Ollama settings (g:vimrc_tools.ollama)
+    let s:vim_ai_backend = g:vimrc_tools[g:vimrc_tools.vim_ai_backend]
+
+    function! s:VimAIBackendTokenFile() abort
+        let l:env_file = expand(get(s:vim_ai_backend, 'env_file', ''))
+        if filereadable(l:env_file)
+            for l:line in readfile(l:env_file)
+                if l:line =~# '^API_KEY='
+                    let l:token = trim(trim(strpart(l:line, len('API_KEY='))), "\"'")
+                    if empty(l:token)
+                        return ''
+                    endif
+                    " Async chat can read a file without calling into Vim.
+                    let l:token_file = tempname()
+                    if writefile([l:token], l:token_file, 'b') == 0
+                        call setfperm(l:token_file, 'rw-------')
+                        return l:token_file
+                    endif
+                endif
+            endfor
+        endif
+        return ''
+    endfunction
+
     let s:vim_ai_options = {
-                \ 'model': g:vimrc_tools.ollama.model,
-                \ 'endpoint_url': g:vimrc_tools.ollama.url,
-                \ 'temperature': g:vimrc_tools.ollama.temperature,
-                \ 'num_ctx': g:vimrc_tools.ollama.num_ctx,
+                \ 'model': s:vim_ai_backend.model,
+                \ 'endpoint_url': s:vim_ai_backend.url,
+                \ 'temperature': s:vim_ai_backend.temperature,
                 \ 'auth_type': 'none', 'max_tokens': 0, 'request_timeout': 90,
                 \ }
+    if has_key(s:vim_ai_backend, 'num_ctx')
+        let s:vim_ai_options.num_ctx = s:vim_ai_backend.num_ctx
+    endif
+    let s:vim_ai_token_file = s:VimAIBackendTokenFile()
+    if !empty(s:vim_ai_token_file)
+        let s:vim_ai_options.auth_type = 'bearer'
+        let s:vim_ai_options.token_file_path = s:vim_ai_token_file
+    endif
     let g:vim_ai_chat = { 'engine': 'chat', 'options': copy(s:vim_ai_options),
                 \ 'ui': { 'code_syntax_enabled': 1 } }
     let g:vim_ai_edit = { 'engine': 'chat', 'options': copy(s:vim_ai_options),
                 \ 'ui': { 'paste_mode': 1 } }
     let g:vim_ai_complete = g:vim_ai_edit
+
     " Keybindings
     " -- oi: inline complete (:AI), oo: chat (:AIChat), oe: edit (:AIEdit),
     "    or: redo last AI command (:AIRedo)
