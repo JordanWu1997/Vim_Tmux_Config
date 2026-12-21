@@ -280,6 +280,10 @@
                 \ 'jrnl_collect': g:vimrc_paths.bin . 'collect_jrnl_journal.py',
                 \ }, get(g:, 'vimrc_tools', {}))
     " Python provider must be known before plugins load
+    " -- Fall back to python3 on PATH when the configured one is missing
+    if !executable(g:vimrc_tools.python3_host)
+        let g:vimrc_tools.python3_host = exepath('python3')
+    endif
     let g:python3_host_prog = g:vimrc_tools.python3_host
 
 " Tmux integration -----------------------------------------------------------
@@ -443,8 +447,8 @@
     noremap <leader>dj ]c
     noremap <leader>dk [c
     " Inline substitution (press & to repeat last substitution action)
-    noremap gs :s/<c-r><c-w>//g<left><left>
-    noremap gS :s/\<<c-r><c-w>\>//g<left><left>
+    noremap gs :s/<c-r>=escape(expand('<cword>'), '/\.*$^~[')<CR>//g<left><left>
+    noremap gS :s/\<<c-r>=escape(expand('<cword>'), '/\.*$^~[')<CR>\>//g<left><left>
     " Insert date (to date/to sec)
     nnoremap <leader>idd <Esc>i<C-r>=strftime('%F')<CR>
     nnoremap <leader>ids <Esc>i<C-r>=strftime('%Y-%m-%d %H:%M:%S')<CR>
@@ -1473,7 +1477,7 @@
     " Toggle over-length function
     function! OverlengthToggle()
         if g:overlength_warning_is_open
-            match UnlimitLength /\%79v.\+/
+            match none
             echo 'Over 78 character line highlight OFF'
             let g:overlength_warning_is_open = 0
         else
@@ -3024,7 +3028,7 @@
         " Vimwiki Settings
         let g:vimwiki_list = [
         \ {
-        \   'path': '~/Documents/KNOWLEDGE_BASE/', 'syntax': 'markdown', 'ext': '.md',
+        \   'path': g:vimrc_paths.wiki, 'syntax': 'markdown', 'ext': '.md',
         \   'diary_rel_path': 'diary'
         \ },
         \ ]
@@ -3492,10 +3496,10 @@
         nnoremap <leader>nptj :Neoformat pyment_javadoc<CR>
         nnoremap <leader>nptn :Neoformat pyment_numpydoc<CR>
         " pyment: visual mode selection for finetune
-        vnoremap <leader>nptt :'<,'>Neoformat !python pyment<CR>
-        vnoremap <leader>nptg :'<,'>Neoformat !python pyment_google<CR>
-        vnoremap <leader>nptj :'<,'>Neoformat !python pyment_javadoc<CR>
-        vnoremap <leader>nptn :'<,'>Neoformat !python pyment_numpydoc<CR>
+        vnoremap <leader>nptt :'<,'>Neoformat! python pyment<CR>
+        vnoremap <leader>nptg :'<,'>Neoformat! python pyment_google<CR>
+        vnoremap <leader>nptj :'<,'>Neoformat! python pyment_javadoc<CR>
+        vnoremap <leader>nptn :'<,'>Neoformat! python pyment_numpydoc<CR>
         " isort: python import sorter
         nnoremap <leader>npi :Neoformat isort<CR>
         " yapf: python code formatter
@@ -3544,7 +3548,7 @@
 " Indentline -----------------------------------------------------------------
     if s:on('coding')
         let g:indentLine_showFirstIndentLevel = 1
-        let g:indentLine_fileTypeExclude = ['text', 'markdown', 'latex']
+        let g:indentLine_fileTypeExclude = ['text', 'markdown', 'latex', 'vimwiki']
         let g:indentLine_bufTypeExclude = ['help', 'terminal']
         nnoremap <F9> :IndentLinesToggle<CR>
     endif
@@ -4008,7 +4012,7 @@
     " Markdown previewer [no extra vim plugin needed]
     " From https://krehwell.com/blog/Open%20Markdown%20Previewer%20Through%20Vim
     " Google-chrome extension is needed for markdown viewer
-    if s:on('gui_apps') && !g:vimrc_is_vim8
+    if s:on('gui_apps') && !g:vimrc_is_vim8 && !empty(g:vimrc_tools.browser)
         autocmd vimrc FileType markdown,vimwiki call s:MarkdownPreviewHint()
         autocmd vimrc FileType markdown,vimwiki
                     \ execute 'noremap <buffer> <leader><F4> :!'
@@ -4821,7 +4825,6 @@
         highlight PmenuSbar     cterm=NONE   ctermfg=NONE ctermbg=238  gui=NONE   guifg=NONE    guibg=#444444
         highlight PmenuThumb    cterm=NONE   ctermfg=NONE ctermbg=246  gui=NONE   guifg=NONE    guibg=#949494
         highlight SignColumn    cterm=NONE   ctermfg=NONE ctermbg=NONE gui=NONE   guifg=NONE    guibg=NONE
-        highlight UnlimitLength cterm=NONE   ctermfg=NONE ctermbg=NONE gui=NONE   guifg=NONE    guibg=NONE
     endfunction
 
 " Vim colorscheme ------------------------------------------------------------
